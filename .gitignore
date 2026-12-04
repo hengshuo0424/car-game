@@ -8,6 +8,8 @@
 /[Uu]ser[Ss]ettings/
 /[Mm]emoryCaptures/
 /[Rr]ecordings/
+# WebGL 建置時 Burst 產生的暫存檔（網頁版本身在 docs/）
+/Data/
 
 # IDE
 .vs/

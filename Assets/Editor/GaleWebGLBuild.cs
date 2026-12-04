@@ -44,9 +44,31 @@ public static class GaleWebGLBuild
             scenes = scenes, locationPathName = outDir, target = BuildTarget.WebGL, targetGroup = BuildTargetGroup.WebGL, options = BuildOptions.None,
         });
         bool ok = report.summary.result == BuildResult.Succeeded;
-        if (ok) File.WriteAllText(Path.Combine(outDir, ".nojekyll"), "");   // 讓 GitHub Pages 不要用 Jekyll 處理檔案
+        if (ok)
+        {
+            File.WriteAllText(Path.Combine(outDir, ".nojekyll"), "");   // 讓 GitHub Pages 不要用 Jekyll 處理檔案
+            FitWindow(Path.Combine(outDir, "index.html"));
+        }
         Debug.Log($"[GaleRacing] WebGL 建置{(ok ? "成功" : "失敗")}：{report.summary.result}，大小 {report.summary.totalSize / 1048576f:0.0} MB，輸出 {outDir}");
         if (batch) EditorApplication.Exit(ok ? 0 : 1);
+    }
+
+    /// <summary>把預設的 960×600 小框改成填滿整個瀏覽器視窗，標題也改成遊戲名稱。</summary>
+    static void FitWindow(string html)
+    {
+        if (!File.Exists(html)) return;
+        const string css = "<style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}" +
+            "#unity-container.unity-desktop{position:fixed;left:0;top:0;width:100%;height:100%;transform:none}" +
+            "#unity-fullscreen-container{width:100% !important;height:100% !important}" +
+            "#unity-canvas{width:100% !important;height:100% !important;display:block;background:#000}" +
+            "#unity-footer{display:none}</style>";
+        string s = File.ReadAllText(html)
+            .Replace("<html lang=\"en-us\">", "<html lang=\"zh-Hant\">")
+            .Replace("Unity Web Player | ", "")
+            .Replace("fullscreenContainer.style.width = \"960px\";", "")
+            .Replace("fullscreenContainer.style.height = \"600px\";", "")
+            .Replace("</head>", css + "\n  </head>");
+        File.WriteAllText(html, s, new System.Text.UTF8Encoding(false));
     }
 
     /// <summary>用遊戲自己的 MatLib 產生參考材質（關鍵字與執行時完全相同）存進 Resources。</summary>

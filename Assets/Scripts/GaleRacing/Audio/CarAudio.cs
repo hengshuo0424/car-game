@@ -10,7 +10,6 @@ namespace GaleRacing
     /// ・GT 渦輪：增壓哨音 + 收油洩壓閥「噗嘶」聲。
     /// ・輪胎：窄頻共振的尖叫聲 + 寬頻摩擦聲；另有風切聲、氮氣噴射聲、路緣／草地震動聲。
     /// </summary>
-    [RequireComponent(typeof(AudioSource))]
     public class CarAudio : MonoBehaviour
     {
         public volatile float rpm = 900, load, volume, skid, wind, nitro, rumble, pan, limiter;
@@ -68,7 +67,8 @@ namespace GaleRacing
         void Awake()
         {
             sr = AudioSettings.outputSampleRate; seed = (uint)Random.Range(1, int.MaxValue);
-            src = GetComponent<AudioSource>();
+            if (WebMode) return;   // 網頁版：車上不掛 AudioSource（否則會和 OnAudioFilterRead 衝突），聲音全由子物件 WebAudio 播放
+            src = GetComponent<AudioSource>(); if (src == null) src = gameObject.AddComponent<AudioSource>();
             src.clip = Dummy; src.loop = true; src.playOnAwake = false; src.spatialBlend = 0; src.volume = 1; src.priority = 64;
             if (!WebMode) src.Play();
         }
@@ -108,6 +108,7 @@ namespace GaleRacing
             int n = (int)(r * 0.45f); var buf = new float[n]; OnAudioFilterRead(buf, 1);
             var c = AudioClip.Create(name, n, 1, r, false); c.SetData(buf, 0); return c;
         }
+        GameObject webHost;
         void BuildWeb(string id)
         {
             if (!banks.TryGetValue(id, out bank))
@@ -126,9 +127,12 @@ namespace GaleRacing
                 banks[id] = bank = b; rendering = false;
                 ResetSynth(); volume = 0;
             }
+            // 有 OnAudioFilterRead 的物件只能掛一個 AudioSource → 網頁版的音源放到子物件上
+            if (webHost != null) Destroy(webHost);   // 換車重新設定時，舊的音源整組丟掉
+            webHost = new GameObject("WebAudio"); webHost.transform.SetParent(transform, false);
             AudioSource New(AudioClip c, bool loop)
             {
-                var s = gameObject.AddComponent<AudioSource>(); s.playOnAwake = false; s.loop = loop; s.spatialBlend = 0; s.volume = 0; s.dopplerLevel = 0;
+                var s = webHost.AddComponent<AudioSource>(); s.playOnAwake = false; s.loop = loop; s.spatialBlend = 0; s.volume = 0; s.dopplerLevel = 0;
                 if (c != null) { s.clip = c; s.Play(); }
                 return s;
             }
