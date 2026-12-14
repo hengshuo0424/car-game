@@ -33,6 +33,7 @@ namespace GaleRacing
             minimap = ProcTex.TrackImage(pts, 256, 256, new Color(0.9f, 0.92f, 0.98f), new Color(0, 0, 0, 0), 6, out mmScale, out mmCenter, 18);
         }
 
+        GUIStyle sCardDesc;
         GUIStyle St(int size, Color c, TextAnchor a = TextAnchor.UpperLeft, FontStyle fs = FontStyle.Normal)
         {
             var s = new GUIStyle { font = FontLib.Font, fontSize = size, alignment = a, fontStyle = fs, wordWrap = false, richText = true, clipping = TextClipping.Overflow };
@@ -486,11 +487,13 @@ namespace GaleRacing
                 if (sel) { Box(new Rect(r.x, r.y, r.width, 3), Accent); }
                 Label(new Rect(r.x + 12, r.y + 10, 170, 30), "<b>" + sp.name + "</b>", St(22, Color.white));
                 Label(new Rect(r.x + 12, r.y + 40, 170, 20), sp.en, sTiny);
-                Label(new Rect(r.x + 12, r.y + 62, 170, 22), sp.desc, St(15, new Color(0.8f, 0.83f, 0.9f)));
+                // 介紹文字限制在卡片內：自動換行（最多兩行），超出的部分裁掉，不會壓到隔壁卡片
+                if (sCardDesc == null) { sCardDesc = St(14, new Color(0.8f, 0.83f, 0.9f)); sCardDesc.wordWrap = true; sCardDesc.clipping = TextClipping.Clip; }
+                Label(new Rect(r.x + 12, r.y + 60, 162, 40), sp.desc, sCardDesc);
                 var rt = CarStats.Of(sp).rating;
                 for (int k = 0; k < 3; k++)
                 {
-                    float yy = r.y + 100 + k * 30; Label(new Rect(r.x + 12, yy - 4, 50, 22), CarStats.RatingNames[k], sTiny);
+                    float yy = r.y + 112 + k * 28; Label(new Rect(r.x + 12, yy - 4, 50, 22), CarStats.RatingNames[k], sTiny);
                     Box(new Rect(r.x + 58, yy + 4, 112, 7), new Color(1, 1, 1, 0.1f)); Box(new Rect(r.x + 58, yy + 4, 112 * rt[k], 7), Color.Lerp(Accent, Gold, rt[k]));
                 }
             }
@@ -1053,7 +1056,7 @@ namespace GaleRacing
                     if (c == null) { Label(new Rect(gp.x + 70, y, 220, 32), front ? "領先中" : "—", St(16, Gold, TextAnchor.MiddleLeft, FontStyle.Bold)); return; }
                     Box(new Rect(gp.x + 70, y + 11, 10, 10), c.color);
                     Label(new Rect(gp.x + 86, y, 90, 32), c.driverName, St(16, Color.white, TextAnchor.MiddleLeft));
-                    Label(new Rect(gp.x + 150, y, 138, 32), $"<b>{(front ? "+" : "−")}{dist:0} m</b>  {dist / vRef:0.0} s", St(16, Color.white, TextAnchor.MiddleRight));
+                    Label(new Rect(gp.x + 150, y, 138, 32), $"<b>{(front ? "−" : "+")}{dist:0} m</b>  {(front ? "−" : "+")}{dist / vRef:0.0} s", St(16, Color.white, TextAnchor.MiddleRight));
                 }
                 Row(gp.y + 6, "▲ 前車", ahead, dA, true);
                 Row(gp.y + 42, "▼ 後車", behind, dB, false);
@@ -1094,7 +1097,7 @@ namespace GaleRacing
                 Disc(m, s / 2 + 2, Color.black); Disc(m, s / 2, c.color);
                 if (!edge)
                 {
-                    float d = c.Progress() - myProg;
+                    float d = myProg - c.Progress();   // 從玩家角度：領先對手為 +，落後為 −
                     Shadowed(new Rect(m.x + 9, m.y - 11, 70, 22), (d >= 0 ? "+" : "−") + Mathf.Abs(d).ToString("0"), St(13, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold));
                 }
             }
